@@ -14,7 +14,9 @@ public class GatewayRouteConfig {
                 .route("nextjs", r -> r.order(Ordered.LOWEST_PRECEDENCE)
                         .path("/**")
                         .and()
-                        .not(p -> p.path("/scalar/**", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"))
+                        .not(p -> p.path("/scalar/**",
+                                "/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs/**"))
                         .filters(f -> f.saveSession().tokenRelay())
                         .uri("http://localhost:3000"))
                 .build();
