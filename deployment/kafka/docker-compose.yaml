@@ -1,15 +1,80 @@
 services:
-  schema-registry:
-    image: confluentinc/cp-schema-registry:8.4.1
-    container_name: istad-schema-registry
-    hostname: istad-schema-registry
+  istad-nifi:
+    image: apache/nifi:latest
+    container_name: istad-nifi
     ports:
-      - "8081:8081"
+      - "38080:8080"
     environment:
-      SCHEMA_REGISTRY_HOST_NAME: istad-schema-registry
+      NIFI_WEB_HTTP_PORT: 38080
+      NIFI_JVM_HEAP_INIT: 512m
+      NIFI_JVM_HEAP_MAX: 1g
+    depends_on:
+      - istad-kafka-1
+      - istad-kafka-2
+      - istad-kafka-3
+    networks:
+      - ite-net
+    volumes:
+      - ./nifi-conf/conf:/opt/nifi/nifi-current/conf:rw
+      - ./drivers:/opt/nifi/drivers:rw
+      - ./nifi-data:/opt/nifi/nifi-current/data:rw
+      - istad-nifi-state:/opt/nifi/nifi-current/state
+      - istad-nifi-flowfile:/opt/nifi/nifi-current/flowfile_repository
+      - istad-nifi-database:/opt/nifi/nifi-current/database_repository
+      - istad-nifi-provenance:/opt/nifi/nifi-current/provenance_repository
+  istad-schema-registry:
+    image: confluentinc/cp-schema-registry:latest
+    container_name: schema-registry
+    ports:
+      - "38081:8081"
+    depends_on:
+      - istad-kafka-1
+      - istad-kafka-2
+      - istad-kafka-3
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
       SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
-      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: "PLAINTEXT://istad-kafka-1:9090,PLAINTEXT://istad-kafka-2:9090,PLAINTEXT://istad-kafka-3:9090"
+      SCHEMA_REGISTRY_DEBUG: "true"
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC: _schemas
       SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 3
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: "istad-kafka-1:9090,istad-kafka-2:9090,istad-kafka-3:9090"
+    volumes:
+      - istad-schema-registry-data:/etc/schema-registry/data
+    networks:
+      - ite-net
+  istad-debezium-kafka-connect:
+    build: .
+    image: istad-debezium-kafka-connect
+    container_name: debezium-kafka-connect
+    depends_on:
+      - istad-kafka-1
+      - istad-kafka-2
+      - istad-kafka-3
+      - istad-schema-registry
+    ports:
+      - "38083:8083"
+    environment:
+
+      # Base Configuration
+      GROUP_ID: cdc_connect-group
+      BOOTSTRAP_SERVERS: "istad-kafka-1:9090,istad-kafka-2:9090,istad-kafka-3:9090"
+
+      # Storage Topics Configuration
+      CONFIG_STORAGE_TOPIC: cdc_connect_configs
+      OFFSET_STORAGE_TOPIC: cdc_connect_offsets
+      STATUS_STORAGE_TOPIC: cdc_connect_status
+
+      # Schema Registry Integration:
+      #KEY_CONVERTER: io.confluent.connect.avro.AvroConverter #### add when add avro schema registry
+      #VALUE_CONVERTER: io.confluent.connect.avro.AvroConverter #### add when add avro schema registry
+      CONNECT_KEY_CONVERTER_SCHEMA_REGISTRY_URL: http://istad-schema-registry:8081 #### add when add avro schema registry
+      CONNECT_VALUE_CONVERTER_SCHEMA_REGISTRY_URL: http://istad-schema-registry:8081 #### add when add avro schema registry
+      KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+
+    volumes:
+      - istad-debezium-plugins:/kafka/connect/plugins
+      - istad-debezium-data:/kafka/data
     networks:
       - ite-net
   istad-kafka-1:
@@ -42,8 +107,15 @@ services:
       # so active transactions survive node failures.
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
       KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
+      # SASL/PLAIN users for the EXTERNAL listener
+#      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+#      KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="chhaya" password="qwer" user_chhaya="qwer";'
+#      # TLS
+#      KAFKA_SSL_KEYSTORE_TYPE: PEM
+#      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/certs/broker-keystore.pem
     volumes:
       - istad-kafka-1-vol:/var/lib/kafka/data
+      - ./kafka-certs:/etc/kafka/certs:ro
     networks:
       - ite-net
   istad-kafka-2:
@@ -66,10 +138,17 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
       KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
+      # SASL/PLAIN users for the EXTERNAL listener
+#      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+#      KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="chhaya" password="qwer" user_chhaya="qwer";'
+#      # TLS
+#      KAFKA_SSL_KEYSTORE_TYPE: PEM
+#      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/certs/broker-keystore.pem
     volumes:
       - ./secrets:/etc/kafka/secrets
       - ./config:/etc/kafka/config
       - istad-kafka-2-vol:/var/lib/kafka/data
+      - ./kafka-certs:/etc/kafka/certs:ro
     networks:
       - ite-net
   istad-kafka-3:
@@ -92,22 +171,30 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
       KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
+      # SASL/PLAIN users for the EXTERNAL listener
+#      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+#      KAFKA_LISTENER_NAME_EXTERNAL_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="chhaya" password="qwer" user_chhaya="qwer";'
+#      # TLS
+#      KAFKA_SSL_KEYSTORE_TYPE: PEM
+#      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka/certs/broker-keystore.pem
     volumes:
       - ./secrets:/etc/kafka/secrets
       - ./config:/etc/kafka/config
       - istad-kafka-3-vol:/var/lib/kafka/data
+      - ./kafka-certs:/etc/kafka/certs:ro
     networks:
       - ite-net
   istad-kafbat-ui:
-    image: ghcr.io/kafbat/kafka-ui:latest
     container_name: istad-kafbat-ui
+    image: ghcr.io/kafbat/kafka-ui:latest
     ports:
       - 18080:8080
     depends_on:
       - istad-kafka-1
       - istad-kafka-2
       - istad-kafka-3
-      - schema-registry
+      - istad-schema-registry
+      - istad-debezium-kafka-connect
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: istad-kafka-1:9090,istad-kafka-2:9090,istad-kafka-3:9090
@@ -116,13 +203,21 @@ services:
       KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://istad-debezium-kafka-connect:8083
       DYNAMIC_CONFIG_ENABLED: 'true'
     networks:
-      - ite-net
+      ite-net:
 
 volumes:
   istad-kafka-1-vol:
   istad-kafka-2-vol:
   istad-kafka-3-vol:
+  istad-debezium-plugins:
+  istad-debezium-data:
+  istad-schema-registry-data:
   istad-kafka-ui-data:
+  istad-nifi-state:
+  istad-nifi-content:
+  istad-nifi-database:
+  istad-nifi-provenance:
+  istad-nifi-flowfile:
 
 networks:
   ite-net:

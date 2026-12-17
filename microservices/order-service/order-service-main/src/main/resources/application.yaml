@@ -1,7 +1,12 @@
 server:
-  forward-headers-strategy: framework
   port: 6767
+  request:
+    header:
+      forwarded:
+        strategy: framework
 spring:
+  kafka:
+    bootstrap-servers: localhost:29092,localhost:29094,localhost:29096
   grpc:
     client:
       channel:
