@@ -32,6 +32,31 @@ spring:
                 - Path=/jph/**
               filters:
                 - RewritePath=/jph/?(?<segment>.*), /$\{segment}
+            - id: payment-service-webhook
+              uri: lb://payment-service
+              predicates:
+                - Path=/api/payments/webhooks/stripe
+                - Method=POST
+            - id: payment-service-api
+              uri: lb://payment-service
+              predicates:
+                - Path=/api/payments/**, /api/bakong/**, /api/stripe/**, /api/me
+            - id: order-service-api
+              uri: lb://order-service
+              predicates:
+                - Path=/api/orders/**
+            - id: customer-service-api
+              uri: lb://customer-service
+              predicates:
+                - Path=/api/customers/**, /api/customer-segments/**
+            - id: business-service-api
+              uri: lb://business-service
+              predicates:
+                - Path=/api/products/**, /api/businesses/**
+            - id: ecommerce-web
+              uri: http://localhost:3000
+              predicates:
+                - Path=/**
   #            - id: nextjs
 #              uri: http://localhost:3000
 #              predicates:

@@ -43,6 +43,22 @@ public class OrderRepositoryAdapter implements OrderRepository {
                 );
     }
 
+    @Override
+    public Mono<Order> findById(OrderId orderId) {
+        return orderRepository.findById(orderId.value())
+                .flatMap(entity ->
+                        orderItemRepository.findAllByOrderId(entity.getId())
+                                .collectList()
+                                .map(items -> toDomain(entity, items))
+                );
+    }
+
+    @Override
+    public Mono<Void> updateOrderStatus(OrderId orderId, OrderStatus status) {
+        return orderRepository.updateStatusById(orderId.value(), status.name())
+                .then();
+    }
+
     private Flux<OrderItemEntity> saveItems(
             OrderEntity savedOrder,
             List<OrderItem> items
@@ -103,6 +119,7 @@ public class OrderRepositoryAdapter implements OrderRepository {
                 .id(new OrderId(entity.getId()))
                 .customerId(new CustomerId(entity.getCustomerId()))
                 .businessId(new BusinessId(entity.getBusinessId()))
+                .deliveryAddress(new StreetAddress("N/A", "12000", "Phnom Penh"))
                 .price(new Money(entity.getPrice()))
                 .items(items)
                 .trackingId(new TrackingId(entity.getTrackingId()))
