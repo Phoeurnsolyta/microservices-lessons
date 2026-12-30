@@ -153,60 +153,36 @@ export function BakongQRPayment({
                 <div className="flex h-full flex-col">
                     {/* Official Red Header (~12% height) */}
                     <div className="relative flex h-[12%] min-h-[56px] shrink-0 items-center justify-center bg-[#E1232E]">
-                        {/* Official Geometric KHQR Wordmark */}
+                        {/* Exact Official NBC KHQR Wordmark */}
                         <svg
-                            viewBox="0 0 102 26"
-                            className="h-[22px] w-auto"
-                            fill="none"
+                            viewBox="0 0 292 70"
+                            className="h-[20px] w-auto"
+                            fill="#FFFFFF"
                             aria-label="KHQR"
                             role="img"
                         >
                             {/* K */}
-                            <path
-                                d="M7 4V22M21 4L9.5 13L21 22"
-                                stroke="#FFFFFF"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
+                            <rect x="0" y="0" width="12" height="70" />
+                            <polygon points="44,0 57,0 25,35 58,70 44,70 12,38 12,32" />
+
                             {/* H */}
-                            <path
-                                d="M29 4V22M44 4V22M29 13H44"
-                                stroke="#FFFFFF"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            {/* Q */}
-                            <rect
-                                x="53"
-                                y="4.5"
-                                width="16"
-                                height="15"
-                                rx="2.5"
-                                stroke="#FFFFFF"
-                                strokeWidth="3.2"
-                            />
-                            <path
-                                d="M62 14L70 22"
-                                stroke="#FFFFFF"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                            />
-                            {/* R */}
-                            <path
-                                d="M79 22V10.5C79 6.5 82 4.5 87 4.5C91 4.5 94 6.5 95 9.5M84 14L95 22"
-                                stroke="#FFFFFF"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
+                            <rect x="70" y="0" width="12" height="70" />
+                            <rect x="118" y="0" width="12" height="70" />
+                            <rect x="82" y="30" width="36" height="10" />
+
+                            {/* Q — Rounded square frame with 45° bottom-right cutout + inner QR eye */}
+                            <path d="M153 0H202Q212 0 212 10V62L201 51V15Q201 10.5 196.5 10.5H158Q153.5 10.5 153.5 15V54.5Q153.5 59.5 158 59.5H193.5L204 70H153Q143 70 143 60V10Q143 0 153 0Z" />
+                            <rect x="164" y="22.5" width="26" height="26" rx="3" />
+
+                            {/* R — Semicircular arch + curved bottom-left stem + diagonal leg */}
+                            <path d="M223 60V35A34.5 34.5 0 0 1 292 35H281.5A24 24 0 0 0 233.5 35V70H231Q223 70 223 60Z" />
+                            <polygon points="255,47 268,47 291,70 277,70" />
                         </svg>
 
-                        {/* Official 45° Right-Corner Red Triangle Notch */}
+                        {/* Seamless 45° Right-Corner Red Triangle Notch */}
                         <div
                             aria-hidden="true"
-                            className="absolute right-0 -bottom-[26px] h-[26px] w-[26px] bg-[#E1232E]"
+                            className="absolute right-0 top-[calc(100%-1px)] h-[27px] w-[27px] bg-[#E1232E]"
                             style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}
                         />
                     </div>
