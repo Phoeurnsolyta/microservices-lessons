@@ -60,7 +60,9 @@ spring:
 
 server:
   port: 9000
-
+logging:
+  level:
+    org.springframework.security: DEBUG
 gg:
   jte:
     templateLocation: iam-web/src/main/jte

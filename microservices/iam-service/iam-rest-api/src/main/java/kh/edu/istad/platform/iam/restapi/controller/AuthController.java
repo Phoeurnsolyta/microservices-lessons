@@ -22,6 +22,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -171,8 +173,13 @@ public class AuthController {
 
         String token = jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(() -> "RS256").build(), claims)).getTokenValue();
 
-        // Establish Spring Security Session
-        List<SimpleGrantedAuthority> grantedAuthorities = authStrings.stream().map(SimpleGrantedAuthority::new).toList();
+        // Establish Spring Security Session (include FactorGrantedAuthority for Spring Security 7.2 OIDC auth_time)
+        List<GrantedAuthority> grantedAuthorities = new ArrayList<>();
+        for (String auth : authStrings) {
+            grantedAuthorities.add(new SimpleGrantedAuthority(auth));
+        }
+        grantedAuthorities.add(FactorGrantedAuthority.fromAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY));
+
         UserDetails userDetails = User.builder()
                 .username(user.username())
                 .password("")
@@ -198,7 +205,10 @@ public class AuthController {
     }
 
     @GetMapping("/session")
-    public ResponseEntity<TokenResponse> session(HttpServletRequest httpRequest) {
+    public ResponseEntity<TokenResponse> session(
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse
+    ) {
         HttpSession session = httpRequest.getSession(false);
         SecurityContext context = session != null
                 ? (SecurityContext) session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)
@@ -257,7 +267,13 @@ public class AuthController {
 
         String token = jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(() -> "RS256").build(), claims)).getTokenValue();
 
-        return ResponseEntity.ok(new TokenResponse(token, "Bearer", 18000, null));
+        SavedRequest savedRequest = requestCache.getRequest(httpRequest, httpResponse);
+        String redirectUrl = savedRequest != null ? savedRequest.getRedirectUrl() : null;
+        if (savedRequest != null) {
+            requestCache.removeRequest(httpRequest, httpResponse);
+        }
+
+        return ResponseEntity.ok(new TokenResponse(token, "Bearer", 18000, redirectUrl));
     }
 
     @PostMapping("/logout")

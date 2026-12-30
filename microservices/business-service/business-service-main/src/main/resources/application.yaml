@@ -1,6 +1,9 @@
 server:
   port: 8082
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 spring:
   security:
@@ -14,6 +17,14 @@ spring:
     import: "optional:consul:"
   profiles:
     active: dev
+  mongodb:
+    host: localhost
+    port: 2026
+    username: mongod
+    password: mongod
+    database: business_db
+    authentication-database: admin
+    uuid-representation: standard
   cloud:
     gateway:
       server:
@@ -42,12 +53,3 @@ management:
   endpoint:
     gateway:
       access: read_only
-
-  mongodb:
-    host: localhost
-    port: 2026
-    username: mongod
-    password: mongod
-    database: business_db
-    authentication-database: admin
-    uuid-representation: standard

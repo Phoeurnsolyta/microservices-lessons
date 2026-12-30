@@ -1,7 +1,8 @@
 plugins {
     id 'spring-cloud-common-conventions'
 }
-
+group = 'kh.edu.istad'
+version = '1.0.0'
 ext {
     set('springCloudVersion', "2026.0.0")
 }

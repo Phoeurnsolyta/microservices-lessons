@@ -22,9 +22,8 @@ public class SecurityConfig {
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange -> exchange
-                        .pathMatchers("/actuator/health").permitAll()
-                        .pathMatchers("/api/customers/**")
-                        .hasAuthority("SCOPE_customer.read")
+                        .pathMatchers("/actuator/health/**").permitAll()
+                        .pathMatchers("/api/customers/**").authenticated()
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 ->

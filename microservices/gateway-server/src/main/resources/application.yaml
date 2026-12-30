@@ -1,6 +1,12 @@
 server:
   port: 9999
-
+  reactive:
+    session:
+      cookie:
+        name: GATEWAY_SESSION
+logging:
+  level:
+    org.springframework.security.oauth2: DEBUG
 spring:
   application:
     name: gateway-server
@@ -14,6 +20,7 @@ spring:
           default-filters:
             - SaveSession
             - TokenRelay=
+            - RemoveRequestHeader=Cookie
           discovery:
             locator:
               enabled: true
@@ -33,12 +40,12 @@ spring:
               filters:
                 - RewritePath=/jph/?(?<segment>.*), /$\{segment}
             - id: payment-service-webhook
-              uri: lb://payment-service
+              uri: http://localhost:8000
               predicates:
                 - Path=/api/payments/webhooks/stripe
                 - Method=POST
             - id: payment-service-api
-              uri: lb://payment-service
+              uri: http://localhost:8000
               predicates:
                 - Path=/api/payments/**, /api/bakong/**, /api/stripe/**, /api/me
             - id: order-service-api
@@ -54,13 +61,9 @@ spring:
               predicates:
                 - Path=/api/products/**, /api/businesses/**
             - id: ecommerce-web
-              uri: http://localhost:3000
+              uri: http://127.0.0.1:3000
               predicates:
                 - Path=/**
-  #            - id: nextjs
-#              uri: http://localhost:3000
-#              predicates:
-#                - Path=/**
   security:
     oauth2:
       resourceserver:
@@ -107,16 +110,3 @@ scalar:
       url: /customer-service/v3/api-docs
     - title: Payment Service
       url: /payment-service/v3/api-docs
-
-#springdoc:
-#  swagger-ui:
-#    urls:
-#      - name: Order Service
-#        url: /order-service/v3/api-docs
-#      - name: Business Service
-#        url: /business-service/v3/api-docs
-#      - name: Customer Service
-#        url: /customer-service/v3/api-docs
-#    enabled: true
-#  api-docs:
-#    enabled: true

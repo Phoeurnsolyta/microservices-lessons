@@ -27,6 +27,10 @@ export default function LoginPage() {
                             accessToken: tokenData.accessToken,
                             refreshToken: tokenData.refreshToken,
                         });
+                        if (tokenData.redirectUrl) {
+                            window.location.href = tokenData.redirectUrl;
+                            return;
+                        }
                         try {
                             const liveProfile = await authService.getMe();
                             useAuthStore.getState().setUser(liveProfile);
@@ -53,6 +57,11 @@ export default function LoginPage() {
                 accessToken: realJwt,
                 refreshToken: tokenData.refreshToken,
             });
+
+            if (tokenData.redirectUrl) {
+                window.location.href = tokenData.redirectUrl;
+                return;
+            }
 
             try {
                 const liveProfile = await authService.getMe();
@@ -148,7 +157,7 @@ export default function LoginPage() {
                     />
                 </div>
 
-                {/* Submit Button (Image 2 Green Pill) */}
+                {/* Submit Button */}
                 <button
                     type="submit"
                     disabled={loading}

@@ -8,7 +8,6 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.math.BigDecimal;
-import java.time.ZonedDateTime;
 import java.util.UUID;
 
 @Getter
@@ -25,7 +24,10 @@ public class OrderEntity {
     @Column("business_id")
     private UUID businessId;
 
+    @Column("failure_messages")
     private String failureMessage;
+
+    @Column("order_address_id")
     private UUID orderAddressId;
 
     @Column("price")
@@ -36,5 +38,4 @@ public class OrderEntity {
 
     @Column("order_status")
     private String orderStatus;
-
 }
